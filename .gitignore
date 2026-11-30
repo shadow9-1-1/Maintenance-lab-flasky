@@ -44,3 +44,17 @@ venv
 # Environment files
 .env
 .env-mysql
+
+
+
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+.scannerwork/
+.coverage
+coverage.xml
+pytest-report.xml
+bandit-report.json
+.env
+*.pyc
