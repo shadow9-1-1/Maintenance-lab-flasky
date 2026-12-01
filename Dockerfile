@@ -1,16 +1,16 @@
-FROM python:3.6-alpine
+FROM python:3.13-slim
 
-ENV FLASK_APP flasky.py
-ENV FLASK_CONFIG production
+ENV FLASK_APP=flasky.py
+ENV FLASK_CONFIG=docker
 
-RUN adduser -D flasky
+RUN useradd --create-home flasky
 USER flasky
 
 WORKDIR /home/flasky
 
 COPY requirements requirements
 RUN python -m venv venv
-RUN venv/bin/pip install -r requirements/docker.txt
+RUN venv/bin/pip install --no-cache-dir -r requirements/demo.txt
 
 COPY app app
 COPY migrations migrations
@@ -18,4 +18,4 @@ COPY flasky.py config.py boot.sh ./
 
 # run-time configuration
 EXPOSE 5000
-ENTRYPOINT ["./boot.sh"]
+ENTRYPOINT ["/bin/sh", "./boot.sh"]

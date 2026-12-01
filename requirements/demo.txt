@@ -1,0 +1,3 @@
+-r ci-runtime.txt
+gunicorn==23.0.0
+PyMySQL==1.1.1

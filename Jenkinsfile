@@ -11,6 +11,8 @@ pipeline {
     environment {
         VENV = 'venv'
         SONARQUBE_SERVER = 'MySonar'
+        IMAGE_NAME = 'maintenance-lab-flasky-app'
+        SLACK_CHANNEL = 'C0CMZSB9VAR'
     }
 
     triggers {
@@ -30,14 +32,17 @@ pipeline {
         stage('Setup Python') {
             steps {
                 sh '''
+                    command -v python3 >/dev/null || {
+                        echo 'Python is missing on the Jenkins agent. See ci/README.md.'
+                        exit 1
+                    }
                     python3 -m venv ${VENV}
                     . ${VENV}/bin/activate
 
                     python -m pip install --upgrade pip
 
-                    pip install -r requirements.txt
-
-                    pip install pylint bandit pytest pytest-cov
+                    python -m pip install -r requirements/ci.txt
+                    python -m pip check
                 '''
             }
         }
@@ -70,7 +75,7 @@ pipeline {
                     . ${VENV}/bin/activate
 
                     COVERAGE_FILE=.coverage \
-                    pytest --cov=app \
+                    python -m pytest --cov=app \
                         --cov-report=term \
                         --cov-report=xml \
                         --junitxml=pytest-report.xml
@@ -99,7 +104,7 @@ pipeline {
 
                     withSonarQubeEnv("${SONARQUBE_SERVER}") {
                         sh """
-                            ${scannerHome}/bin/sonar-scanner
+                            "${scannerHome}/bin/sonar-scanner"
                         """
                     }
                 }
@@ -117,8 +122,9 @@ pipeline {
         stage('Package Application') {
             steps {
                 sh '''
-                    docker build -t Maintenance-lab-flasky-app:${BUILD_NUMBER} .
-                    docker tag Maintenance-lab-flasky-app:${BUILD_NUMBER} Maintenance-lab-flasky-app:latest
+                    docker info >/dev/null
+                    docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .
+                    docker tag ${IMAGE_NAME}:${BUILD_NUMBER} ${IMAGE_NAME}:latest
                 '''
 
                 echo 'Docker image created successfully'
@@ -128,12 +134,14 @@ pipeline {
         stage('Deploy Demo') {
             steps {
                 sh '''
-                    docker rm -f Maintenance-lab-flasky-app 2>/dev/null || true
+                    if docker container inspect ${IMAGE_NAME} >/dev/null 2>&1; then
+                        docker rm -f ${IMAGE_NAME}
+                    fi
 
                     docker run -d \
-                        --name Maintenance-lab-flasky-app \
+                        --name ${IMAGE_NAME} \
                         -p 5000:5000 \
-                        Maintenance-lab-flasky-app:${BUILD_NUMBER}
+                        ${IMAGE_NAME}:${BUILD_NUMBER}
                 '''
 
                 echo 'Maintenance-lab-flasky-app container started'
@@ -155,7 +163,7 @@ pipeline {
 
         success {
             slackSend(
-                channel: '#jenkins-notify',
+                channel: env.SLACK_CHANNEL,
                 color: 'good',
                 message: """
 SUCCESS: ${env.JOB_NAME}
@@ -168,7 +176,7 @@ URL: ${env.BUILD_URL}
 
         failure {
             slackSend(
-                channel: '#jenkins-notify',
+                channel: env.SLACK_CHANNEL,
                 color: 'danger',
                 message: """
 FAILED: ${env.JOB_NAME}
@@ -181,7 +189,7 @@ URL: ${env.BUILD_URL}
 
         aborted {
             slackSend(
-                channel: '#jenkins-notify',
+                channel: env.SLACK_CHANNEL,
                 color: 'warning',
                 message: "ABORTED: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
             )

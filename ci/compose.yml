@@ -1,0 +1,21 @@
+services:
+  jenkins:
+    build:
+      context: ..
+      dockerfile: ci/Dockerfile.jenkins
+    image: maintenance-jenkins:local
+    container_name: jenkins-lts
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    # Docker Desktop's socket is owned by group 0. Override on Linux.
+    group_add:
+      - "${DOCKER_SOCKET_GID:-0}"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
+    external: true
+    name: "${JENKINS_HOME_VOLUME:?Set JENKINS_HOME_VOLUME to the existing Jenkins volume}"

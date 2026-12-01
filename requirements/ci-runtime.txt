@@ -1,0 +1,21 @@
+# Compatibility environment for the book application on Python 3.13.
+# Keep the historical requirements/common.txt for the original book examples.
+Flask==2.2.5
+Werkzeug==2.3.8
+Flask-Bootstrap==3.3.7.1
+Flask-HTTPAuth==4.8.0
+Flask-Login==0.6.3
+Flask-Mail==0.10.0
+Flask-Migrate==4.0.7
+Flask-Moment==1.0.6
+Flask-PageDown==0.4.0
+Flask-SQLAlchemy==2.5.1
+Flask-WTF==1.2.2
+SQLAlchemy==1.4.54
+WTForms==2.3.3
+email-validator==2.2.0
+# The application still uses TimedJSONWebSignatureSerializer.
+itsdangerous==2.0.1
+bleach==6.2.0
+Markdown==3.7
+python-dotenv==1.0.1
