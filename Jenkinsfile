@@ -97,24 +97,22 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('SonarQube Analysis & Quality Gate') {
+            options {
+                timeout(time: 15, unit: 'MINUTES')
+            }
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
 
                     withSonarQubeEnv("${SONARQUBE_SERVER}") {
+                        // Poll from Jenkins: this local SonarQube installation
+                        // rejects localhost/private-network webhook targets.
+                        // Scanner exits nonzero if processing or the gate fails.
                         sh """
-                            "${scannerHome}/bin/sonar-scanner"
+                            "${scannerHome}/bin/sonar-scanner" -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600
                         """
                     }
-                }
-            }
-        }
-
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
                 }
             }
         }

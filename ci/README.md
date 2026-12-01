@@ -44,11 +44,20 @@ never run both at once. For rollback, stop the new container, rename it, rename
   and use `http://host.docker.internal:9000` when SonarQube runs on Windows.
   `http://sonarqube:9000` only works if that hostname exists on Jenkins' network.
   Keep the existing SonarQube credentials and `SonarScanner` tool installation.
-- In SonarQube, configure the project's webhook to reach Jenkins at
-  `http://localhost:8080/sonarqube-webhook/` when SonarQube runs directly on
-  Windows and this address reaches Jenkins. Verify the webhook delivery;
-  `waitForQualityGate` needs it. A containerized SonarQube needs the Jenkins
-  address reachable from its own container instead.
+- This SonarQube version rejects localhost/private-network webhook targets.
+  The combined **SonarQube Analysis & Quality Gate** stage therefore uses
+  `sonar.qualitygate.wait=true` and `sonar.qualitygate.timeout=600`. The scanner
+  polls SonarQube for up to ten minutes after uploading the analysis and fails
+  if processing fails, the gate fails, or the wait expires. The complete stage
+  has a fifteen-minute limit. No webhook is required; do not add a separate
+  `waitForQualityGate` step, which would wait for the blocked callback again.
+  This change takes effect in a new build after committing and pushing it.
+- If `C:\sonarqube\logs\ce.log` reports `disk usage exceeded flood-stage
+  watermark`, SonarQube could not finish processing the analysis. Free space
+  on the drive holding `C:\sonarqube\data` until usage falls below the high
+  watermark (normally 90%), allow Elasticsearch to remove its read-only
+  block, and submit a new analysis. Do not disable disk thresholds or delete
+  SonarQube's database to make the pipeline pass.
 - Slack reported `channel_not_found` for `#jenkins-notify`. `SLACK_CHANNEL` in
   `Jenkinsfile` now uses the supplied channel ID `C0CMZSB9VAR` in the
   `shadow-lur4097` workspace. Ensure the configured Slack bot belongs to that
