@@ -27,6 +27,22 @@ def unconfirmed():
     return render_template('auth/unconfirmed.html')
 
 
+def get_login_redirect_url():
+    """Return the redirect destination after login."""
+    next_url = request.args.get('next')
+    if next_url is None or not next_url.startswith('/'):
+        next_url = url_for('main.index')
+    return next_url
+
+def authenticate_user(email, password):
+    """Return the user if the credentials are valid."""
+    user = User.query.filter_by(email=email.lower()).first()
+
+    if user is not None and user.verify_password(password):
+        return user
+
+    return None
+
 @auth.route('/login', methods=['GET', 'POST'])
 def login():
     form = LoginForm()
@@ -34,10 +50,7 @@ def login():
         user = User.query.filter_by(email=form.email.data.lower()).first()
         if user is not None and user.verify_password(form.password.data):
             login_user(user, form.remember_me.data)
-            next = request.args.get('next')
-            if next is None or not next.startswith('/'):
-                next = url_for('main.index')
-            return redirect(next)
+            return redirect(get_login_redirect_url())
         flash('Invalid email or password.')
     return render_template('auth/login.html', form=form)
 
