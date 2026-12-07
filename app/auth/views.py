@@ -8,6 +8,7 @@ from ..email import send_email
 from .forms import LoginForm, RegistrationForm, ChangePasswordForm,\
     PasswordResetRequestForm, PasswordResetForm, ChangeEmailForm
 
+LOGIN_ENDPOINT = 'auth.login'
 
 @auth.before_app_request
 def before_request():
@@ -76,7 +77,7 @@ def register():
         send_email(user.email, 'Confirm Your Account',
                    'auth/email/confirm', user=user, token=token)
         flash('A confirmation email has been sent to you by email.')
-        return redirect(url_for('auth.login'))
+        return redirect(url_for(LOGIN_ENDPOINT))
     return render_template('auth/register.html', form=form)
 
 
@@ -133,7 +134,7 @@ def password_reset_request():
                        user=user, token=token)
         flash('An email with instructions to reset your password has been '
               'sent to you.')
-        return redirect(url_for('auth.login'))
+        return redirect(url_for(LOGIN_ENDPOINT))
     return render_template('auth/reset_password.html', form=form)
 
 
@@ -146,7 +147,7 @@ def password_reset(token):
         if User.reset_password(token, form.password.data):
             db.session.commit()
             flash('Your password has been updated.')
-            return redirect(url_for('auth.login'))
+            return redirect(url_for(LOGIN_ENDPOINT))
         else:
             return redirect(url_for('main.index'))
     return render_template('auth/reset_password.html', form=form)
