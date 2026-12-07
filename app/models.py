@@ -8,6 +8,7 @@ from flask import current_app, request, url_for
 from flask_login import UserMixin, AnonymousUserMixin
 from app.exceptions import ValidationError
 from . import db, login_manager
+from itsdangerous import BadData
 
 
 class Permission:
@@ -145,7 +146,7 @@ class User(UserMixin, db.Model):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token.encode('utf-8'))
-        except:
+        except BadData:
             return False
         if data.get('confirm') != self.id:
             return False
@@ -162,7 +163,7 @@ class User(UserMixin, db.Model):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token.encode('utf-8'))
-        except:
+        except BadData:
             return False
         user = User.query.get(data.get('reset'))
         if user is None:
@@ -180,7 +181,7 @@ class User(UserMixin, db.Model):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token.encode('utf-8'))
-        except:
+        except BadData:
             return False
         if data.get('change_email') != self.id:
             return False
@@ -263,7 +264,7 @@ class User(UserMixin, db.Model):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token)
-        except:
+        except BadData:
             return None
         return User.query.get(data['id'])
 
