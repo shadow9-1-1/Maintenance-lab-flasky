@@ -1,0 +1,6 @@
+{
+    "sonarlint.connectedMode.project": {
+        "connectionId": "Flasky-Local-SonarQube",
+        "projectKey": "Maintenance-lab-flasky"
+    }
+}
