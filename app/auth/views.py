@@ -86,6 +86,13 @@ def register():
                    'auth/email/confirm', user=user, token=token)
         flash('A confirmation email has been sent to you by email.')
         return redirect(url_for(LOGIN_ENDPOINT))
+        if request.method == 'POST' and form.errors:
+            sentry_sdk.set_tag('feature', 'registration')
+
+            sentry_sdk.capture_message(
+                'Custom event: registration validation failed',
+                level='warning'
+            )
     return render_template('auth/register.html', form=form)
 
 
