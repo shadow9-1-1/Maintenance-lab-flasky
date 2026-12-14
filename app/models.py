@@ -1,7 +1,31 @@
 from datetime import datetime
 import hashlib
+import time
 from werkzeug.security import generate_password_hash, check_password_hash
-from itsdangerous import TimedJSONWebSignatureSerializer as Serializer
+try:
+    from itsdangerous import TimedJSONWebSignatureSerializer as Serializer
+except ImportError:
+    from itsdangerous import SignatureExpired, URLSafeTimedSerializer
+
+    class Serializer(URLSafeTimedSerializer):
+        def __init__(self, secret_key, expires_in=3600):
+            super(Serializer, self).__init__(secret_key)
+            self.expires_in = expires_in
+
+        def dumps(self, obj):
+            payload = {
+                'value': obj,
+                'expires_at': time.time() + self.expires_in
+            }
+            return super(Serializer, self).dumps(payload).encode('utf-8')
+
+        def loads(self, value):
+            payload = super(Serializer, self).loads(
+                value, max_age=self.expires_in)
+            if payload['expires_at'] < time.time():
+                raise SignatureExpired('Signature expired')
+            return payload['value']
+
 from markdown import markdown
 import bleach
 from flask import current_app, request, url_for

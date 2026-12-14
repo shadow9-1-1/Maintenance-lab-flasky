@@ -8,6 +8,8 @@ from ..email import send_email
 from .forms import LoginForm, RegistrationForm, ChangePasswordForm,\
     PasswordResetRequestForm, PasswordResetForm, ChangeEmailForm
 
+import sentry_sdk
+
 LOGIN_ENDPOINT = 'auth.login'
 
 @auth.before_app_request
@@ -52,6 +54,12 @@ def login():
         if user is not None and user.verify_password(form.password.data):
             login_user(user, form.remember_me.data)
             return redirect(get_login_redirect_url())
+        sentry_sdk.set_tag('feature', 'authentication')
+
+        sentry_sdk.capture_message(
+            'Custom event: invalid login attempt',
+            level='warning'
+        )
         flash('Invalid email or password.')
     return render_template('auth/login.html', form=form)
 

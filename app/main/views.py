@@ -1,7 +1,11 @@
 from flask import render_template, redirect, url_for, abort, flash, request,\
     current_app, make_response
 from flask_login import login_required, current_user
-from flask_sqlalchemy import get_debug_queries
+try:
+    from flask_sqlalchemy import get_debug_queries
+except ImportError:
+    from flask_sqlalchemy.record_queries import \
+        get_recorded_queries as get_debug_queries
 from . import main
 from .forms import EditProfileForm, EditProfileAdminForm, PostForm,\
     CommentForm
@@ -14,10 +18,12 @@ from ..decorators import admin_required, permission_required
 def after_request(response):
     for query in get_debug_queries():
         if query.duration >= current_app.config['FLASKY_SLOW_DB_QUERY_TIME']:
+            context = getattr(query, 'context',
+                              getattr(query, 'location', None))
             current_app.logger.warning(
                 'Slow query: %s\nParameters: %s\nDuration: %fs\nContext: %s\n'
                 % (query.statement, query.parameters, query.duration,
-                   query.context))
+                   context))
     return response
 
 

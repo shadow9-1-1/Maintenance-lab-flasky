@@ -1,0 +1,19 @@
+{
+    "sonarlint.connectedMode.project": {
+        "branchName": "main"
+    },
+    "sonarlint.rules": {
+        "python:S3776": {
+            "level": "off"
+        },
+        "python:S106": {
+            "level": "on"
+        },
+        "python:S1192": {
+            "level": "on"
+        },
+        "python:S117": {
+            "level": "on"
+        }
+    }
+}
